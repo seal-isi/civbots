@@ -12,6 +12,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -263,7 +264,7 @@ public final class Bot {
         if (body.getHealth() < 8 && eatCooldown == 0) {
             eatCooldown = 20 * 30;
             body.setHealth(Math.min(body.getMaxHealth(), body.getHealth() + 8));
-            body.swing(InteractionHand.MAIN_HAND, true);
+            body.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
             if (manager.chat) manager.say(this, Chatter.heal());
         }
         double dx = target.getX() - body.getX(), dz = target.getZ() - body.getZ();
@@ -295,7 +296,7 @@ public final class Bot {
         face(body, target.getEyePosition());
         if (attackCooldown == 0 && flat <= 3 && body.hasLineOfSight(target)) {
             attackCooldown = 12 + RANDOM.nextInt(8);
-            body.swing(InteractionHand.MAIN_HAND, true);
+            body.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
             float damage = manager.damageFor(this);
             if (!body.onGround() && fall < 0) damage *= 1.5f;
             manager.run(level, "damage " + target.getStringUUID() + " " + damage + " minecraft:mob_attack by " + body.getStringUUID());
@@ -436,7 +437,7 @@ public final class Bot {
             return;
         }
         face(body, Vec3.atCenterOf(lookAt));
-        if (timer % 6 == 0) body.swing(InteractionHand.MAIN_HAND, true);
+        if (timer % 6 == 0) body.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
         if (--timer <= 0) task = Task.IDLE;
     }
 
@@ -466,7 +467,7 @@ public final class Bot {
         }
         BlockPos p = plan.get(buildIndex++);
         face(body, Vec3.atCenterOf(p));
-        body.swing(InteractionHand.MAIN_HAND, true);
+        body.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
         if (level.isLoaded(p) && level.getBlockState(p).isAir()) {
             manager.run(level, "setblock " + p.getX() + " " + p.getY() + " " + p.getZ() + " minecraft:oak_planks keep");
         }
@@ -488,7 +489,7 @@ public final class Bot {
         body.move(MoverType.SELF, new Vec3(x - body.getX(), origin.y + f.up() - body.getY(), z - body.getZ()));
         turn(body, originYaw + f.yaw(), f.pitch());
         body.setPose(f.sneak() ? Pose.CROUCHING : Pose.STANDING);
-        if (f.swing()) body.swing(InteractionHand.MAIN_HAND, true);
+        if (f.swing()) body.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
         fall = 0;
     }
 

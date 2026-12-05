@@ -325,8 +325,8 @@ public final class BotManager {
                 Vec3 d = p.position().subtract(r.start);
                 double forward = -Math.sin(rad) * d.x + Math.cos(rad) * d.z;
                 double right = -Math.cos(rad) * d.x - Math.sin(rad) * d.z;
-                boolean swing = p.swinging && !r.wasSwinging;
-                r.wasSwinging = p.swinging;
+                boolean swing = p.isSwinging() && !r.wasSwinging;
+                r.wasSwinging = p.isSwinging();
                 r.frames.add(new Move.Frame(forward, right, d.y, p.getYRot() - r.yaw, p.getXRot(), p.isShiftKeyDown(), swing));
             }
             if (p == null || r.frames.size() >= Move.MAX_FRAMES) {
