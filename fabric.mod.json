@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "civbots",
+  "version": "1.0.0",
+  "name": "Civ Bots",
+  "description": "Player-like bots that live in a village, plus a movement recorder.",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["civbots.CivBots"],
+    "client": ["civbots.client.CivBotsClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
