@@ -2,6 +2,7 @@ package civbots;
 
 import civbots.core.Move;
 import civbots.core.Moves;
+import civbots.core.Names;
 import civbots.core.Wars;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -13,6 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.io.IOException;
@@ -77,6 +79,15 @@ public final class BotManager {
         return null;
     }
 
+    /** Names from config/civbots/players.txt and the players online now. Their skins are loaded by name. */
+    private String realName() {
+        List<String> pool = new ArrayList<>(Names.load(CivBots.moveFolder().getParent()));
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) pool.add(p.getName().getString());
+        Collections.shuffle(pool);
+        for (String s : pool) if (byName(s) == null && Names.valid(s)) return s;
+        return null;
+    }
+
     private String freeName() {
         List<String> shuffled = new ArrayList<>(Arrays.asList(NAMES));
         Collections.shuffle(shuffled);
@@ -98,11 +109,11 @@ public final class BotManager {
             // do not spawn inside a wall
             BlockPos p = BlockPos.containing(pos);
             if (!level.getBlockState(p).getCollisionShape(level, p).isEmpty()) pos = at;
-            Bot bot = new Bot(freeName(), UUID.randomUUID(), job != null ? job : Bot.Job.values()[RANDOM.nextInt(Bot.Job.values().length)],
-                    SKINS[RANDOM.nextInt(SKINS.length)], dimensionOf(level), home, pos);
+            String real = realName();
+            Bot bot = new Bot(real != null ? real : freeName(), UUID.randomUUID(), job != null ? job : Bot.Job.values()[RANDOM.nextInt(Bot.Job.values().length)],
+                    real != null ? "player:" + real : SKINS[RANDOM.nextInt(SKINS.length)], dimensionOf(level), home, pos);
             bot.team = team;
-            summon(level, bot);
-            if (level.getEntity(bot.id) == null) break;
+            if (!summon(level, bot)) break;
             bots.add(bot);
             made++;
         }
@@ -110,7 +121,8 @@ public final class BotManager {
         return made;
     }
 
-    private void summon(ServerLevel level, Bot bot) {
+    /** Creates the body and remembers its real id. Returns false if it could not be found. */
+    private boolean summon(ServerLevel level, Bot bot) {
         String tool = switch (bot.job) {
             case FIGHTER, GUARD -> bot.gear.equals("none") ? "stone_sword" : bot.gear + "_sword";
             case LUMBERJACK -> "iron_axe";
@@ -125,12 +137,20 @@ public final class BotManager {
             for (String[] a : armour) equipment.append(",").append(a[0]).append(":{id:\"minecraft:").append(bot.gear).append("_").append(a[1]).append("\",count:1}");
         }
         String colour = bot.team.equals("none") ? "white" : bot.team;
-        long most = bot.id.getMostSignificantBits(), least = bot.id.getLeastSignificantBits();
-        String uuid = "[I;" + (int) (most >> 32) + "," + (int) most + "," + (int) (least >> 32) + "," + (int) least + "]";
+        String token = "cb" + Long.toHexString(RANDOM.nextLong() & Long.MAX_VALUE);
+        String profile = bot.skin.startsWith("player:")
+                ? "profile:\"" + bot.skin.substring(7) + "\","
+                : "profile:{texture:\"minecraft:entity/player/wide/" + bot.skin + "\",model:\"wide\"},";
         run(level, String.format(Locale.ROOT,
-                "summon minecraft:mannequin %.3f %.3f %.3f {UUID:%s,Tags:[\"civbot\"],CustomName:{text:\"%s\",color:\"%s\"},CustomNameVisible:1b,immovable:1b,hide_description:1b,"
-                        + "profile:{texture:\"minecraft:entity/player/wide/%s\",model:\"wide\"},equipment:{%s}}",
-                bot.lastPos.x, bot.lastPos.y, bot.lastPos.z, uuid, bot.name, colour, bot.skin, equipment));
+                "summon minecraft:mannequin %.3f %.3f %.3f {Tags:[\"civbot\",\"%s\"],CustomName:{text:\"%s\",color:\"%s\"},CustomNameVisible:1b,immovable:1b,hide_description:1b,"
+                        + "%sequipment:{%s}}",
+                bot.lastPos.x, bot.lastPos.y, bot.lastPos.z, token, bot.name, colour, profile, equipment));
+        BlockPos at = BlockPos.containing(bot.lastPos);
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at).inflate(4), x -> x.getTags().contains(token))) {
+            bot.id = e.getUUID();
+            return true;
+        }
+        return false;
     }
 
     /** Gives a bot a new body after its type, team or gear changed. */

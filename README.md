@@ -59,6 +59,12 @@ farmer, builder, explorer. The last five run away when attacked.
 Ready-made moves: wave, nod, no, sneakhello, jump, spin, dance, look, punch, bow, strafe, parkour.
 Bots also use these, and your recordings, on their own.
 
+## Names and skins
+Bots take the name and skin of real Minecraft accounts from `.minecraft/config/civbots/players.txt`
+(made automatically; starts with a few Mojang developers) plus every player online. Add friends there,
+one username per line, but ask them first. When the list runs out, bots get made-up names and default skins.
+Skins load by name, so the computer needs internet.
+
 ## Share moves
 Menu: pick a move and press **Export** to copy its code. A friend copies the code, types a new
 name, and presses **Import**. Saved moves are in `.minecraft/config/civbots/moves`.
